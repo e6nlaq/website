@@ -65,6 +65,7 @@ const STORES: {
       { key: "tools/red-sheet" },
       { key: "tools/clock" },
       { key: "tools/sum-times" },
+      { key: "tools/time2sec" },
       { key: "tools/rinu-checker" },
     ],
   },
