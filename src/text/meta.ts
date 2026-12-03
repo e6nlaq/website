@@ -87,6 +87,12 @@ export const toolMeta = {
     logo: "/icon/sum-times.png",
     keywords: ["時間", "合計", "時間計算", "HH:MM", "集計", "タイムカード"],
   },
+  "tools/time2sec": {
+    title: "Time2sec",
+    description: "週間・日・時間・分・秒をまとめて秒に変換するツール",
+    logo: "/icon/time2sec.png",
+    keywords: ["時間", "秒", "変換", "秒数", "週間", "計算", "Time2sec"],
+  },
   tools: {
     title: "Tools",
     description: "e6nlaq's Labで公開しているツール一覧",
