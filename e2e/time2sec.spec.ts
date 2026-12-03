@@ -1,5 +1,5 @@
-import { expect, type Page, test } from "@playwright/test";
-import { fillStable } from "./utils";
+import { expect, type Locator, type Page, test } from "@playwright/test";
+import { retryUntil } from "./utils";
 
 function field(page: Page, label: string) {
   return page.getByLabel(label, { exact: true });
@@ -7,6 +7,38 @@ function field(page: Page, label: string) {
 
 function secondsValue(page: Page) {
   return page.getByTestId("seconds-value");
+}
+
+/**
+ * WebKit ではハイドレーション前の入力が DOM に残ったまま React の state に
+ * 届かないことがある。同じ値への fill はイベントを発火しないため、一度
+ * 空にしてから入力し、state 更新のきっかけを作る。
+ */
+async function forceFill(locator: Locator, value: string) {
+  await locator.fill("");
+  await locator.fill(value);
+}
+
+/**
+ * 値を入れたあと、計算結果が期待どおりになるまで入力ごとリトライする。
+ */
+async function fillUntilSeconds(
+  page: Page,
+  label: string,
+  value: string,
+  expected: string
+) {
+  await retryUntil(
+    () => forceFill(field(page, label), value),
+    async () => (await secondsValue(page).textContent()) === expected
+  );
+}
+
+async function fillUntilError(page: Page, label: string, value: string) {
+  await retryUntil(
+    () => forceFill(field(page, label), value),
+    () => page.getByText("0以上の整数を入力してください").isVisible()
+  );
 }
 
 test.beforeEach(async ({ page }) => {
@@ -19,39 +51,39 @@ test.beforeEach(async ({ page }) => {
 });
 
 test("すべての単位を合計して秒で表示する", async ({ page }) => {
-  await fillStable(field(page, "週間"), "1");
-  await fillStable(field(page, "日"), "2");
-  await fillStable(field(page, "時間"), "3");
-  await fillStable(field(page, "分"), "4");
-  await fillStable(field(page, "秒"), "5");
+  await fillUntilSeconds(page, "週間", "1", "604,800");
+  await fillUntilSeconds(page, "日", "2", "777,600");
+  await fillUntilSeconds(page, "時間", "3", "788,400");
+  await fillUntilSeconds(page, "分", "4", "788,640");
+  await fillUntilSeconds(page, "秒", "5", "788,645");
 
   await expect(secondsValue(page)).toHaveText("788,645");
   await expect(page.getByText("入力した時間を秒に変換した結果")).toBeVisible();
 });
 
 test("送信操作なしで入力に追従する", async ({ page }) => {
-  await fillStable(field(page, "日"), "1");
+  await fillUntilSeconds(page, "日", "1", "86,400");
   await expect(secondsValue(page)).toHaveText("86,400");
 
-  await fillStable(field(page, "日"), "2");
+  await fillUntilSeconds(page, "日", "2", "172,800");
   await expect(secondsValue(page)).toHaveText("172,800");
 });
 
 test("全角数字も受け付ける", async ({ page }) => {
-  await fillStable(field(page, "時間"), "１");
-  await fillStable(field(page, "分"), "３０");
+  await fillUntilSeconds(page, "時間", "１", "3,600");
+  await fillUntilSeconds(page, "分", "３０", "5,400");
 
   await expect(secondsValue(page)).toHaveText("5,400");
 });
 
 test("不正な入力ではエラーを表示してコピーを無効にする", async ({ page }) => {
-  await fillStable(field(page, "分"), "1.5");
+  await fillUntilError(page, "分", "1.5");
 
   await expect(page.getByText("0以上の整数を入力してください")).toBeVisible();
   await expect(page.getByText("--", { exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "コピー" })).toBeDisabled();
 
-  await fillStable(field(page, "分"), "90");
+  await fillUntilSeconds(page, "分", "90", "5,400");
   await expect(page.getByText("0以上の整数を入力してください")).toBeHidden();
   await expect(secondsValue(page)).toHaveText("5,400");
 });
@@ -69,7 +101,7 @@ test("秒数を区切りなしの数字でコピーできる", async ({ page }) 
   });
   await page.reload();
 
-  await fillStable(field(page, "日"), "1");
+  await fillUntilSeconds(page, "日", "1", "86,400");
   await expect(secondsValue(page)).toHaveText("86,400");
 
   await page.getByRole("button", { name: "コピー" }).click();
@@ -85,7 +117,7 @@ test("秒数を区切りなしの数字でコピーできる", async ({ page }) 
 });
 
 test("リセットは確認ダイアログを経て実行される", async ({ page }) => {
-  await fillStable(field(page, "週間"), "1");
+  await fillUntilSeconds(page, "週間", "1", "604,800");
   await expect(secondsValue(page)).toHaveText("604,800");
 
   const dialog = page.getByRole("alertdialog");
