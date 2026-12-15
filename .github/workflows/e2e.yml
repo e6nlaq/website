@@ -27,18 +27,20 @@ jobs:
           path: ~/.bun/install/cache
           key: bun-${{ runner.os }}-${{ steps.mise.outputs.bun }}-${{ hashFiles('**/bun.lock') }}
 
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
       - uses: actions/cache@v6
         with:
           path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ hashFiles('**/bun.lock') }}
+          key: playwright-${{ runner.os }}-${{ hashFiles('**/bun.lock') }}-v2
 
       # ワークフローでは CI=true になるため、chromium + firefox + webkit の 3
       # ブラウザで実行される(playwright.config.ts を参照)
+      # bun install より後に実行し、ロックファイルで固定されたバージョンの
+      # Playwright でブラウザを入れる(先に実行すると最新版が取得される)
       - name: Install Playwright browsers
         run: bunx playwright install --with-deps chromium firefox webkit
-
-      - name: Install dependencies
-        run: bun install --frozen-lockfile
 
       - name: Run e2e tests
         run: bun run test:e2e
