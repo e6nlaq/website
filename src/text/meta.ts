@@ -93,6 +93,23 @@ export const toolMeta = {
     logo: "/icon/time2sec.png",
     keywords: ["時間", "秒", "変換", "秒数", "週間", "計算", "Time2sec"],
   },
+  "tools/kanji-gacha": {
+    title: "漢字ガチャ",
+    description: "選んだ範囲から漢字を1文字ランダムに選ぶガチャ",
+    logo: "/icon/kanji-gacha.png",
+    keywords: [
+      "漢字",
+      "ガチャ",
+      "ランダム",
+      "JIS",
+      "JIS第1水準",
+      "JIS第2水準",
+      "JIS第3水準",
+      "JIS第4水準",
+      "常用漢字",
+      "Unicode",
+    ],
+  },
   tools: {
     title: "Tools",
     description: "e6nlaq's Labで公開しているツール一覧",
