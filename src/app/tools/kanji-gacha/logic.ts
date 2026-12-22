@@ -61,6 +61,21 @@ const NAMED_RANGE_SETS: Record<NamedRangeId, ReadonlySet<number>> = {
   joyo: new Set(NAMED_RANGE_CODE_POINTS.joyo),
 };
 
+const NAMED_CODE_POINT_SET: ReadonlySet<number> = new Set(
+  NAMED_RANGE_IDS.flatMap((id) => NAMED_RANGE_CODE_POINTS[id])
+);
+
+/** 「その他」の候補。CJK統合漢字のうち、他のどの範囲にも含まれない文字だけ */
+const OTHER_CODE_POINTS: readonly number[] = (() => {
+  const codePoints: number[] = [];
+  for (const [start, end] of CJK_UNIFIED_RANGES) {
+    for (let codePoint = start; codePoint <= end; codePoint += 1) {
+      if (!NAMED_CODE_POINT_SET.has(codePoint)) codePoints.push(codePoint);
+    }
+  }
+  return codePoints;
+})();
+
 /** Unicode の CJK Unified Ideographs(拡張A〜J、互換漢字を除く)か */
 export function isInUnicodeCjk(codePoint: number): boolean {
   return CJK_UNIFIED_RANGES.some(
@@ -68,13 +83,16 @@ export function isInUnicodeCjk(codePoint: number): boolean {
   );
 }
 
-/** 該当するすべての範囲 ID を返す */
+/**
+ * 該当するすべての範囲 ID を返す。
+ * 「その他」は他のどの範囲にも該当しない CJK 統合漢字だけに付く。
+ */
 export function getMatchingRangeIds(codePoint: number): KanjiRangeId[] {
   const ranges: KanjiRangeId[] = [];
   for (const id of NAMED_RANGE_IDS) {
     if (NAMED_RANGE_SETS[id].has(codePoint)) ranges.push(id);
   }
-  if (isInUnicodeCjk(codePoint)) ranges.push("other");
+  if (ranges.length === 0 && isInUnicodeCjk(codePoint)) ranges.push("other");
   return ranges;
 }
 
@@ -83,10 +101,7 @@ export function getMatchingRangeIds(codePoint: number): KanjiRangeId[] {
  * どれにも該当しない Unicode の CJK 統合漢字だけ「その他」とする。
  */
 export function getRangeLabels(codePoint: number): string[] {
-  const matching = getMatchingRangeIds(codePoint);
-  const named = matching.filter((id) => id !== "other");
-  const display = named.length > 0 ? named : matching;
-  return display.map((id) => KANJI_RANGE_LABELS[id]);
+  return getMatchingRangeIds(codePoint).map((id) => KANJI_RANGE_LABELS[id]);
 }
 
 function collectCandidateSet(
@@ -99,10 +114,8 @@ function collectCandidateSet(
     if (!selected.has(id)) continue;
 
     if (id === "other") {
-      for (const [start, end] of CJK_UNIFIED_RANGES) {
-        for (let codePoint = start; codePoint <= end; codePoint += 1) {
-          candidates.add(codePoint);
-        }
+      for (const codePoint of OTHER_CODE_POINTS) {
+        candidates.add(codePoint);
       }
       continue;
     }
@@ -132,6 +145,11 @@ export function getCandidateCount(
 /** コードポイントを U+XXXX 形式にする */
 export function formatCodePoint(codePoint: number): string {
   return `U+${codePoint.toString(16).toUpperCase().padStart(4, "0")}`;
+}
+
+/** 漢字1文字のGoogle検索URLを返す */
+export function getKanjiSearchUrl(char: string): string {
+  return `https://www.google.com/search?q=${encodeURIComponent(char)}`;
 }
 
 export interface KanjiDrawResult {

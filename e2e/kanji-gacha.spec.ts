@@ -64,6 +64,7 @@ test("初期状態はJIS第1水準のみ選択され、抽選はボタンを押�
   await expect(page.getByText("2,965字", { exact: true })).toBeVisible();
   await expect(drawButton(page)).toBeEnabled();
   await expect(resultKanji(page)).toHaveCount(0);
+  await expect(page.getByTestId("kanji-result-search")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "コピー" })).toBeDisabled();
 });
 
@@ -80,6 +81,27 @@ test("ガチャを引くと漢字・範囲・コードポイントを表示す�
   );
   await expect(page.getByText("選ばれた漢字")).toBeVisible();
   await expect(page.getByRole("button", { name: "コピー" })).toBeEnabled();
+});
+
+test("抽選した漢字のGoogle検索リンクを表示する", async ({ page }) => {
+  await drawUntilResult(page);
+
+  const kanji = (await resultKanji(page).textContent())?.trim() ?? "";
+  const encoded = encodeURIComponent(kanji);
+  const search = page.getByTestId("kanji-result-search");
+  await expect(search).toBeVisible();
+
+  const link = search.getByRole("link", {
+    name: "Googleで検索",
+    exact: true,
+  });
+  await expect(link).toHaveAttribute(
+    "href",
+    `https://www.google.com/search?q=${encoded}`
+  );
+  await expect(link).toHaveAttribute("target", "_blank");
+  await expect(link).toHaveAttribute("rel", "noopener noreferrer");
+  await expect(search.getByRole("link")).toHaveCount(1);
 });
 
 test("範囲をすべて外すと抽選ボタンが無効になりメッセージを表示する", async ({
@@ -107,10 +129,10 @@ test("複数範囲の重複を除いた候補数を表示する", async ({ page 
   await expect(page.getByText("2,999字", { exact: true })).toBeVisible();
 
   await setRange(page, "その他", true);
-  await expect(page.getByText("101,985字", { exact: true })).toBeVisible();
+  await expect(page.getByText("95,016字", { exact: true })).toBeVisible();
 
   await setRange(page, "JIS第3水準", true);
-  await expect(page.getByText("102,058字", { exact: true })).toBeVisible();
+  await expect(page.getByText("96,271字", { exact: true })).toBeVisible();
 });
 
 test("漢字をクリップボードにコピーできる", async ({ page }) => {
@@ -163,6 +185,7 @@ test("リセットは確認ダイアログを経て初期状態に戻す", async
   await dialog.getByRole("button", { name: "リセット" }).click();
 
   await expect(resultKanji(page)).toHaveCount(0);
+  await expect(page.getByTestId("kanji-result-search")).toHaveCount(0);
   await expect(page.getByText("2,965字", { exact: true })).toBeVisible();
   await expect(rangeButton(page, "JIS第1水準")).toHaveAttribute(
     "aria-pressed",

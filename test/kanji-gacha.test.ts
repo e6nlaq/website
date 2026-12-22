@@ -4,6 +4,7 @@ import {
   formatCodePoint,
   getCandidateCodePoints,
   getCandidateCount,
+  getKanjiSearchUrl,
   getMatchingRangeIds,
   getRangeLabels,
   isInUnicodeCjk,
@@ -11,13 +12,16 @@ import {
 } from "@/app/tools/kanji-gacha/logic";
 
 describe("漢字ガチャの範囲データ", () => {
-  test("各範囲の文字数が公式の件数と一致する", () => {
+  test("JIS各水準と常用漢字の文字数が公式の件数と一致する", () => {
     expect(getCandidateCount(["jis1"])).toBe(2965);
     expect(getCandidateCount(["jis2"])).toBe(3390);
     expect(getCandidateCount(["jis3"])).toBe(1259);
     expect(getCandidateCount(["jis4"])).toBe(2436);
     expect(getCandidateCount(["joyo"])).toBe(2136);
-    expect(getCandidateCount(["other"])).toBe(101985);
+  });
+
+  test("その他は他の範囲に含まれないCJK統合漢字92,017字", () => {
+    expect(getCandidateCount(["other"])).toBe(92017);
   });
 
   test("JIS各水準は互いに重複しない", () => {
@@ -36,10 +40,15 @@ describe("漢字ガチャの範囲データ", () => {
     );
   });
 
-  test("その他とJIS各水準の重複を除いて数える", () => {
-    // JIS第3・4水準にはUnicodeの互換漢字が82字含まれる
-    expect(getCandidateCount(["jis3", "jis4", "other"])).toBe(101985 + 82);
-    expect(getCandidateCount([...KANJI_RANGE_IDS])).toBe(101985 + 82);
+  test("その他はJIS各水準・常用漢字と重複せず、和集合は単純な合計になる", () => {
+    // JIS第3・4水準にはUnicodeの互換漢字が82字含まれるが、
+    // それらはCJK統合漢字ではないためその他にも含まれない
+    expect(getCandidateCount(["other", "jis1"])).toBe(92017 + 2965);
+    expect(getCandidateCount(["other", "jis2"])).toBe(92017 + 3390);
+    expect(getCandidateCount(["other", "jis3"])).toBe(92017 + 1259);
+    expect(getCandidateCount(["other", "jis4"])).toBe(92017 + 2436);
+    expect(getCandidateCount(["other", "joyo"])).toBe(92017 + 2136);
+    expect(getCandidateCount([...KANJI_RANGE_IDS])).toBe(92017 + 10050);
   });
 
   test("その他はUnicode 18.0.0のCJK統合漢字(拡張A〜J)を含む", () => {
@@ -61,17 +70,18 @@ describe("漢字ガチャの範囲データ", () => {
 });
 
 describe("範囲の判定", () => {
-  test("日はJIS第1水準と常用漢字に含まれる", () => {
-    expect(getMatchingRangeIds(0x65e5)).toEqual(["jis1", "joyo", "other"]);
+  test("日はJIS第1水準と常用漢字に含まれ、その他には含まれない", () => {
+    expect(getMatchingRangeIds(0x65e5)).toEqual(["jis1", "joyo"]);
     expect(getRangeLabels(0x65e5)).toEqual(["JIS第1水準", "常用漢字"]);
   });
 
   test("常用漢字の追加字とJIS第3水準の関係を判定できる", () => {
-    expect(getMatchingRangeIds(0x525d)).toEqual(["jis3", "joyo", "other"]);
+    expect(getMatchingRangeIds(0x525d)).toEqual(["jis3", "joyo"]);
     expect(getRangeLabels(0x20b9f)).toEqual(["JIS第3水準", "常用漢字"]);
   });
 
-  test("JISにも常用漢字にも該当しない文字はその他と表示する", () => {
+  test("どの範囲にも該当しないCJK統合漢字だけがその他になる", () => {
+    expect(getMatchingRangeIds(0x3400)).toEqual(["other"]);
     expect(getMatchingRangeIds(0x33479)).toEqual(["other"]);
     expect(getRangeLabels(0x33479)).toEqual(["その他"]);
   });
@@ -128,6 +138,20 @@ describe("drawKanji", () => {
     expect(result).not.toBeNull();
     expect(result?.codePoint).toBe(0x3400);
     expect(result?.rangeLabels).toEqual(["その他"]);
+  });
+});
+
+describe("getKanjiSearchUrl", () => {
+  test("漢字をGoogle検索のURLにする", () => {
+    expect(getKanjiSearchUrl("漢")).toBe(
+      "https://www.google.com/search?q=%E6%BC%A2"
+    );
+  });
+
+  test("サロゲートペアの漢字もエンコードする", () => {
+    expect(getKanjiSearchUrl(String.fromCodePoint(0x33479))).toBe(
+      "https://www.google.com/search?q=%F0%B3%91%B9"
+    );
   });
 });
 

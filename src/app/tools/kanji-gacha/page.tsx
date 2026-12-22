@@ -1,10 +1,14 @@
 "use client";
 
-import { ClipboardCopyIcon, Trash2Icon } from "lucide-react";
+import {
+  ClipboardCopyIcon,
+  SquareArrowOutUpRightIcon,
+  Trash2Icon,
+} from "lucide-react";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { ToolCard } from "@/components/tool-card";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import {
   Card,
   CardAction,
@@ -27,6 +31,7 @@ import {
   DEFAULT_SELECTED_RANGES,
   drawKanji,
   getCandidateCount,
+  getKanjiSearchUrl,
   KANJI_RANGE_IDS,
   KANJI_RANGES,
   type KanjiDrawResult,
@@ -124,7 +129,7 @@ export default function KanjiGacha() {
                 ))}
               </ToggleGroup>
               <FieldDescription className="text-pretty">
-                複数選択でき、重複を除いた和集合から1文字を等確率で選びます。「その他」はUnicodeのCJK統合漢字(拡張A〜J)で、互換漢字は含みません。
+                複数選択でき、重複を除いた和集合から1文字を等確率で選びます。「その他」はJIS第1〜4水準・常用漢字のいずれにも含まれないUnicodeのCJK統合漢字(拡張A〜J)で、互換漢字は含みません。
               </FieldDescription>
               <p className="text-sm text-muted-foreground">
                 現在の候補:{" "}
@@ -182,6 +187,29 @@ export default function KanjiGacha() {
                     {result.codePointLabel}
                   </dd>
                 </dl>
+                <div
+                  className="flex flex-col items-center gap-2"
+                  data-testid="kanji-result-search"
+                >
+                  <p className="text-xs text-muted-foreground">
+                    この漢字を調べる
+                  </p>
+                  <a
+                    href={getKanjiSearchUrl(result.char)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={buttonVariants({
+                      variant: "outline",
+                      size: "sm",
+                    })}
+                  >
+                    Googleで検索
+                    <SquareArrowOutUpRightIcon
+                      data-icon="inline-end"
+                      aria-hidden="true"
+                    />
+                  </a>
+                </div>
               </div>
             ) : (
               <p
