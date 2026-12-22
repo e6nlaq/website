@@ -66,6 +66,7 @@ const STORES: {
       { key: "tools/clock" },
       { key: "tools/sum-times" },
       { key: "tools/time2sec" },
+      { key: "tools/kanji-gacha" },
       { key: "tools/rinu-checker" },
     ],
   },

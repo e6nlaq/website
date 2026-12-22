@@ -25,6 +25,7 @@ interface ToolCardProps {
   actionLabel?: string;
   loadingLabel?: string;
   loading?: boolean;
+  actionDisabled?: boolean;
   onAction?: () => void;
   formId?: string;
   moreActions?: ReactNode;
@@ -43,6 +44,7 @@ export function ToolCard({
   actionLabel = "計算",
   loadingLabel = "計算中…",
   loading = false,
+  actionDisabled = false,
   onAction,
   formId,
   resetLabel = "リセット",
@@ -66,7 +68,7 @@ export function ToolCard({
                 <Button
                   type={formId ? "submit" : "button"}
                   form={formId}
-                  disabled={loading}
+                  disabled={loading || actionDisabled}
                   onClick={onAction}
                 >
                   {loading && <Spinner data-icon="inline-start" />}
