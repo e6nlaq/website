@@ -34,6 +34,12 @@ const STORES: {
     items: [
       { key: "tools/ajl-simulator" },
       {
+        name: "neoj",
+        description: "新時代の競プロ向けCLI",
+        href: "https://e6nlaq.github.io/neoj/",
+        icon: "https://e6nlaq.github.io/neoj/favicon.svg",
+      },
+      {
         name: "AtCoder AWC Tab",
         description:
           "AtCoderのナビゲーションバーに、今日のAWCへのリンクを追加するUserScript",

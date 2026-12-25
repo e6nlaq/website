@@ -11,7 +11,7 @@ import {
   KANJI_RANGE_IDS,
 } from "@/app/tools/kanji-gacha/logic";
 
-describe("漢字ガチャの範囲データ", () => {
+describe("Kanji Gachaの範囲データ", () => {
   test("JIS各水準と常用漢字の文字数が公式の件数と一致する", () => {
     expect(getCandidateCount(["jis1"])).toBe(2965);
     expect(getCandidateCount(["jis2"])).toBe(3390);

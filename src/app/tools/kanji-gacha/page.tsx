@@ -97,7 +97,7 @@ export default function KanjiGacha() {
   return (
     <div className="flex max-w-full flex-col items-center justify-center gap-y-8">
       <ToolCard
-        title="漢字ガチャ"
+        title="Kanji Gacha"
         description="範囲を選んでボタンを押すと、その中から漢字を1文字ランダムに選びます。"
         actionLabel="ガチャを引く"
         actionDisabled={!hasSelection}

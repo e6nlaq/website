@@ -94,7 +94,7 @@ export const toolMeta = {
     keywords: ["時間", "秒", "変換", "秒数", "週間", "計算", "Time2sec"],
   },
   "tools/kanji-gacha": {
-    title: "漢字ガチャ",
+    title: "Kanji Gacha",
     description: "選んだ範囲から漢字を1文字ランダムに選ぶガチャ",
     logo: "/icon/kanji-gacha.png",
     keywords: [
